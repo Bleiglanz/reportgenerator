@@ -1,0 +1,63 @@
+[package]
+name = "reportgenerator"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+description = "SQL → HTML/PDF report generator with an embedded HTTP control surface."
+license = "Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/antonrechenauer/reportgenerator"
+keywords = ["report", "sql", "html", "pdf"]
+categories = ["command-line-utilities", "database"]
+
+[lib]
+name = "reportgenerator"
+path = "src/lib.rs"
+
+[[bin]]
+name = "reportgenerator"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1.40", features = ["full"] }
+axum = "0.7"
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio-rustls",
+    "any",
+    "postgres",
+    "mysql",
+    "sqlite",
+] }
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2.0"
+anyhow = "1.0"
+secrecy = { version = "0.8", features = ["serde"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+unused_import_braces = "deny"
+unused_lifetimes = "deny"
+unused_qualifications = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+# ALLOW: realistic dep trees (axum/sqlx/tokio) carry multiple minor versions of the
+# same transitive crate; not worth unifying by hand and not worth failing builds over.
+multiple_crate_versions = "allow"
+# ALLOW: names like `config::ConfigError` and `db::DbError` repeat the parent module
+# name for clarity at use sites; this is the idiomatic naming the spec accepts.
+module_name_repetitions = "allow"
