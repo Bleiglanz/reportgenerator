@@ -8,6 +8,12 @@ Greenfield repository. No `Cargo.toml` or `src/` exists yet — everything descr
 
 Next planned step (`todo.txt`): a minimal `serve` binary that reads `application.toml`, starts the axum server on the configured port, and renders an index page listing `[databases.*]` entries with per-pool reachability (online/offline).
 
+## Supported Databases
+
+The supported set is closed and exhaustive: **PostgreSQL, Microsoft SQL Server, SQLite.** Nothing else. Do not add MySQL/MariaDB, Oracle, DuckDB, or any other backend — config files using an unrecognised `driver` value must fail at load time, not silently fall back.
+
+PostgreSQL and SQLite are served by `sqlx`; MSSQL goes through `tiberius` (`sqlx` has no MSSQL backend). All three are surfaced through the same `Driver` enum and `PoolRegistry` so callers don't branch on backend.
+
 ## Authoritative Rust Rulebook
 
 `spec.txt` is the canonical source for Rust coding rules in this repository (toolchain, lint config, error handling, docs, API design, security, unsafe, testing, formatting). Read it before writing non-trivial Rust. The sections below capture only the highlights that drive day-to-day decisions; on any conflict, `spec.txt` wins.
@@ -33,7 +39,8 @@ Pin to current stable majors; bump in a single PR with explicit justification.
 | Async runtime | `tokio` (`full` features) | Required by sqlx, axum, lettre. |
 | Web framework | `axum` | Pairs cleanly with tower middleware and tokio. |
 | Static assets / forms | `tower-http` | `ServeDir`, `TraceLayer`, compression. |
-| SQL | `sqlx` | Use `runtime-tokio-rustls`. Enable only the DB features actually used (`postgres`, `mysql`, `mssql` via `tiberius` if needed separately, `sqlite`). |
+| SQL (Postgres, SQLite) | `sqlx` | Use `runtime-tokio-rustls`. Enable only the features for the supported drivers: `postgres`, `sqlite`. |
+| SQL (MS SQL Server) | `tiberius` | `sqlx` does not ship an MSSQL backend; MSSQL goes through `tiberius` directly. Wire it behind the same `Driver` enum so callers don't branch. |
 | Config | `config` + `serde` + `toml` | Layered: defaults → file → env (`APP__SECTION__KEY`). |
 | Logging | `tracing` + `tracing-subscriber` | JSON layer for files, fmt layer for stdout, custom broadcast layer for the web UI. |
 | HTML templating | `tera` | Jinja-like; loads templates at startup, supports reload in dev. |
@@ -146,7 +153,7 @@ subject = "Monthly Sales {{ month }}/{{ year }}"
 body = "See attached report."
 ```
 
-Parameter placeholders in `query` use the driver's native syntax (`$1` for Postgres, `?` for MySQL/SQLite). Title/subject/body run through Tera and see the same context the template does.
+Parameter placeholders in `query` use the driver's native syntax (`$1` for Postgres, `?` for SQLite, `@P1` for MSSQL). Title/subject/body run through Tera and see the same context the template does.
 
 ### `smtp.toml`
 

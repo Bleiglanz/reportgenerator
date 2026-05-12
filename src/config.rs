@@ -47,17 +47,17 @@ pub struct DatabaseConfig {
     pub acquire_timeout_secs: u64,
 }
 
-/// Database driver kind. Drives which `sqlx` URL scheme is expected.
+/// Database driver kind. The supported set is closed: `postgres`, `sqlite`,
+/// `mssql`. Anything else fails at config-load time via `deny_unknown_fields`
+/// on this enum's representation.
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum Driver {
     /// `PostgreSQL` via `sqlx`.
     Postgres,
-    /// `MySQL` / `MariaDB` via `sqlx`.
-    Mysql,
     /// `SQLite` via `sqlx`.
     Sqlite,
-    /// Microsoft SQL Server — recognised in config but not yet wired up.
+    /// Microsoft SQL Server via `tiberius` + `bb8-tiberius`.
     Mssql,
 }
 
@@ -67,7 +67,6 @@ impl Driver {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Postgres => "postgres",
-            Self::Mysql => "mysql",
             Self::Sqlite => "sqlite",
             Self::Mssql => "mssql",
         }
@@ -134,9 +133,22 @@ mod tests {
     #[test]
     fn driver_as_str_round_trip() {
         assert_eq!(Driver::Postgres.as_str(), "postgres");
-        assert_eq!(Driver::Mysql.as_str(), "mysql");
         assert_eq!(Driver::Sqlite.as_str(), "sqlite");
         assert_eq!(Driver::Mssql.as_str(), "mssql");
+    }
+
+    #[test]
+    fn rejects_unsupported_driver() {
+        let src = r#"
+            [server]
+            bind = "127.0.0.1:8080"
+
+            [databases.x]
+            driver = "mysql"
+            url = "mysql://x"
+        "#;
+        let err = toml::from_str::<AppConfig>(src).expect_err("must reject mysql");
+        assert!(err.to_string().contains("mysql"), "got: {err}");
     }
 
     #[test]

@@ -137,7 +137,7 @@ mod tests {
             },
             PoolStatus {
                 name: "legacy".to_owned(),
-                driver: Driver::Mysql,
+                driver: Driver::Mssql,
                 online: false,
                 error: Some("connection refused".to_owned()),
             },
@@ -147,6 +147,7 @@ mod tests {
         assert!(html.contains("postgres"));
         assert!(html.contains(">online<"));
         assert!(html.contains("legacy"));
+        assert!(html.contains("mssql"));
         assert!(html.contains(">offline<"));
         assert!(html.contains("connection refused"));
     }
