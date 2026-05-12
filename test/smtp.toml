@@ -1,0 +1,13 @@
+# SMTP transport for outgoing report emails.
+#
+# Loaded shape only: the binary does not yet consume this file — the email
+# pipeline (lettre integration) is on the roadmap, not in the MVP. When that
+# lands the loader will pick `smtp.toml` up automatically.
+
+[smtp]
+host = "localhost"
+port = 25
+encryption = "none"          # starttls | tls | none
+from = "Report Generator <reports@localhost>"
+timeout_secs = 30
+# No `username` / `password_env` — localhost relay without auth.

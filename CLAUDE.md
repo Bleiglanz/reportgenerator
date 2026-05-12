@@ -215,7 +215,7 @@ Gate the Chromium dependency behind a `pdf-chromium` feature so air-gapped build
 Routes:
 
 - `GET /` — minimal HTML index listing reports + status.
-- `GET /status` — JSON: per-pool `{ name, driver, in_use, idle, last_ping_ok, last_ping_at }`.
+- `GET /status` — JSON: per-pool `{ id, driver, in_use, idle, last_ping_ok, last_ping_at }`. `id` is the `[databases.<id>]` key from `application.toml` and is what report queries reference.
 - `GET /logs` — SSE stream of the in-memory ring buffer plus live events.
 - `GET /reports` — list configured reports.
 - `POST /reports/{id}/run` — body holds parameters; returns rendered file or job id.

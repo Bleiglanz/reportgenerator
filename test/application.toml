@@ -1,0 +1,34 @@
+# Test-rig configuration. Run via `test/start.sh` from anywhere — the script
+# cd's to the project root so the SQLite relative path below resolves
+# consistently.
+#
+# Each [databases.<id>] block defines one connection. The id (the part after
+# the dot) is a simple string and is what report queries reference via
+# `database = "<id>"`.
+
+[server]
+# High port to avoid collisions with anything already on 8080.
+bind = "127.0.0.1:18080"
+
+# Always online: a file-backed SQLite database shipped in the repo.
+[databases.demo]
+driver = "sqlite"
+url = "sqlite:test/demo.db"
+max_connections = 2
+acquire_timeout_secs = 2
+
+# Postgres on localhost without a password (trust/peer auth). Online if a
+# local Postgres is running, otherwise reported as offline — demonstrates the
+# "localhost without pw" URL shape.
+[databases.local_pg]
+driver = "postgres"
+url = "postgres://postgres@localhost/postgres"
+max_connections = 2
+acquire_timeout_secs = 2
+
+# MS SQL Server on localhost without a password. Same idea as local_pg.
+[databases.local_mssql]
+driver = "mssql"
+url = "mssql://sa@localhost:1433/master"
+max_connections = 2
+acquire_timeout_secs = 2

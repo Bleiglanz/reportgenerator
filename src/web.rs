@@ -60,14 +60,14 @@ fn render_index(statuses: &[PoolStatus]) -> String {
         out.push_str("<p><em>No databases configured.</em></p>");
     } else {
         out.push_str(
-            "<table><thead><tr><th>Name</th><th>Driver</th><th>Status</th></tr></thead><tbody>",
+            "<table><thead><tr><th>ID</th><th>Driver</th><th>Status</th></tr></thead><tbody>",
         );
         for s in statuses {
             // `write!` to a `String` never fails; the `_ =` discards the infallible Result.
             let _ = write!(
                 out,
-                "<tr><td>{}</td><td>{}</td><td>{}</td></tr>",
-                escape(&s.name),
+                "<tr><td><code>{}</code></td><td>{}</td><td>{}</td></tr>",
+                escape(&s.id),
                 s.driver.as_str(),
                 render_status(s),
             );
@@ -130,13 +130,13 @@ mod tests {
     fn render_index_lists_online_and_offline_rows() {
         let rows = vec![
             PoolStatus {
-                name: "warehouse".to_owned(),
+                id: "warehouse".to_owned(),
                 driver: Driver::Postgres,
                 online: true,
                 error: None,
             },
             PoolStatus {
-                name: "legacy".to_owned(),
+                id: "legacy".to_owned(),
                 driver: Driver::Mssql,
                 online: false,
                 error: Some("connection refused".to_owned()),
@@ -153,9 +153,9 @@ mod tests {
     }
 
     #[test]
-    fn render_index_escapes_db_name_and_error() {
+    fn render_index_escapes_db_id_and_error() {
         let rows = vec![PoolStatus {
-            name: "<evil>".to_owned(),
+            id: "<evil>".to_owned(),
             driver: Driver::Sqlite,
             online: false,
             error: Some("<boom>".to_owned()),

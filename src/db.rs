@@ -45,8 +45,9 @@ enum Backend {
 /// Snapshot of a single pool's current reachability.
 #[derive(Debug, Clone)]
 pub struct PoolStatus {
-    /// The pool's logical name (from `[databases.<name>]`).
-    pub name: String,
+    /// The pool's identifier — the string key from `[databases.<id>]`. This is
+    /// what report queries reference via `database = "<id>"`.
+    pub id: String,
     /// Configured driver.
     pub driver: Driver,
     /// `true` if the most recent ping succeeded.
@@ -128,14 +129,14 @@ impl PoolRegistry {
     }
 
     /// Pings every configured pool and returns one [`PoolStatus`] per entry,
-    /// sorted by name for stable rendering.
+    /// sorted by id for stable rendering.
     #[instrument(skip(self))]
     pub async fn ping_all(&self) -> Vec<PoolStatus> {
         let mut out = Vec::with_capacity(self.entries.len());
-        for (name, entry) in &self.entries {
-            out.push(ping(name, entry).await);
+        for (id, entry) in &self.entries {
+            out.push(ping(id, entry).await);
         }
-        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out.sort_by(|a, b| a.id.cmp(&b.id));
         out
     }
 }
@@ -196,22 +197,22 @@ fn parse_mssql_url(name: &str, raw: &str) -> Result<Config, DbError> {
 }
 
 #[instrument(skip(entry))]
-async fn ping(name: &str, entry: &PoolEntry) -> PoolStatus {
+async fn ping(id: &str, entry: &PoolEntry) -> PoolStatus {
     let result = match &entry.backend {
         Backend::Sqlx(pool) => ping_sqlx(pool).await,
         Backend::Mssql(pool) => ping_mssql(pool).await,
     };
     match result {
         Ok(()) => PoolStatus {
-            name: name.to_owned(),
+            id: id.to_owned(),
             driver: entry.driver,
             online: true,
             error: None,
         },
         Err(err) => {
-            warn!(name, driver = entry.driver.as_str(), error = %err, "database ping failed");
+            warn!(id, driver = entry.driver.as_str(), error = %err, "database ping failed");
             PoolStatus {
-                name: name.to_owned(),
+                id: id.to_owned(),
                 driver: entry.driver,
                 online: false,
                 error: Some(err),
