@@ -1,0 +1,12 @@
+TODO 1) incorporate the rust rules in your CLAUDE.md
+
+TODO 2) build a first version without any functionality except the
+webserver, port should be in application.conf, start and show
+an empty index-page with a <h1>title and a list of the
+databases in the application.toml
+
+try to connect and show whether it is online or offline
+
+
+
+

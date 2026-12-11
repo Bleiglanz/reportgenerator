@@ -1,0 +1,33 @@
+only for future use
+might be helpful
+
+Yes, exactly — and this is one of the genuine advantages of the Chromium route. Anything that runs in a browser runs during PDF generation, because Chromium is the browser.
+How it works:
+You serve (or embed) your HTML with `<script src="katex.min.js">` and `<link rel="stylesheet" href="katex.min.css">` as usual. When `chromiumoxide` navigates to the page, Chromium executes the JS, KaTeX walks the DOM and replaces `......
+...` or `\(...\)` with rendered math, and *then* you call `printToPDF`. The PDF captures the post-JS state.
+The one thing to get right — wait for JS to finish:
+printToPDF doesn't automatically wait for your scripts. You need to either:
+
+Use Page::wait_for_navigation() with NetworkIdle — waits until network requests settle, which usually means JS has done its work.
+Have your page signal completion explicitly: set window.renderingDone = true at the end of your KaTeX pass, then poll via page.evaluate("window.renderingDone === true") until it returns true. More reliable for anything non-trivial.
+For KaTeX auto-render specifically, call renderMathInElement(document.body) synchronously at the end of <body> and you're done before the load event fires — no waiting logic needed.
+
+Loading the assets on an airgapped box:
+Three options, all fine:
+
+Serve katex.min.js, katex.min.css, and the KaTeX fonts from your Axum server as static files. Chromium fetches them over localhost. Cleanest.
+Inline them: read the files at startup, embed as <script>...</script> and <style>...</style> directly in the HTML. Avoids any network roundtrip, slightly bigger HTML.
+file:// URLs pointing to a local directory. Works but more fragile (path quoting, Chromium's file-access restrictions for file://-loaded pages).
+
+The KaTeX fonts are the easy thing to forget. KaTeX's CSS references KaTeX_Main-Regular.woff2 etc. via relative URLs. If those 404, math renders with fallback fonts and looks wrong in the PDF. Make sure the fonts/ directory ships alongside the CSS.
+Beyond KaTeX — what else this enables:
+
+Chart.js / D3 / Plotly — render charts client-side from your query results, capture in PDF
+Mermaid — flowcharts, sequence diagrams from text
+Highlight.js / Prism — syntax-highlighted code blocks
+MathJax — if you ever need LaTeX features KaTeX doesn't cover, though MathJax is slower and you need to wait for its typeset promise
+Leaflet with offline tiles — maps
+Custom JS that pivots/aggregates data before rendering tables
+
+For your use case — data from SQL queries, user-driven layout demands — the pattern that tends to work well is: Axum handler queries DB → serializes rows to JSON → renders Maud/Tera HTML template with the JSON embedded in a <script> tag → page-side JS (Chart.js, KaTeX, table sorting, whatever) shapes it for print → printToPDF. You get to use the entire web frontend ecosystem as your "report designer," and your users can request basically anything HTML/CSS can express.
+One small caveat: for Chart.js and similar canvas-based libraries, set explicit width/height on the canvas and disable responsiveness/animations before printing — otherwise you can get blank or oddly sized charts. For SVG-based libraries (D3, most Mermaid output), this isn't an issue.
